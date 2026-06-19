@@ -1,0 +1,81 @@
+import { getShopStatus, isClosingSoon } from '../lib/status';
+import { formatDuration, formatClock } from '../lib/time';
+
+function describeStatus(shop, now) {
+  const status = getShopStatus(shop, now);
+
+  if (status.open) {
+    return {
+      status,
+      label: isClosingSoon(status) ? 'Sluit binnenkort' : 'Open',
+      detail: `Nog ${formatDuration(status.remainingMin)} \u00b7 sluit om ${formatClock(status.closesAt)}`
+    };
+  }
+
+  if (status.opensAt === null) {
+    return { status, label: 'Gesloten', detail: 'Geen openingsuren ingesteld' };
+  }
+
+  if (status.dayOffset === 0) {
+    return { status, label: 'Gesloten', detail: `Opent om ${formatClock(status.opensAt)}` };
+  }
+
+  if (status.dayOffset === 1) {
+    return { status, label: 'Gesloten', detail: `Opent morgen om ${formatClock(status.opensAt)}` };
+  }
+
+  const dayLabel = status.opensOnDate
+    ? new Intl.DateTimeFormat('nl-BE', { weekday: 'long' }).format(status.opensOnDate)
+    : '';
+
+  return {
+    status,
+    label: 'Gesloten',
+    detail: `Opent ${dayLabel} om ${formatClock(status.opensAt)}`
+  };
+}
+
+export default function ShopRow({ shop, now, onEdit }) {
+  const { status, label, detail } = describeStatus(shop, now);
+  const closingSoon = isClosingSoon(status);
+
+  const barColor = status.open
+    ? (closingSoon ? 'bg-amber-500' : 'bg-open-mid')
+    : 'bg-closed/40';
+
+  const badgeClasses = status.open
+    ? (closingSoon ? 'bg-closing-light text-closing' : 'bg-open-light text-open')
+    : 'bg-closed-light text-closed';
+
+  return (
+    <button
+      onClick={() => onEdit(shop)}
+      className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg border text-left transition-colors
+        ${status.open ? 'bg-white border-gray-200' : 'bg-gray-50 border-gray-200'}
+        hover:border-gray-300 focus:outline-none focus:ring-2 focus:ring-open-mid/40`}
+    >
+      <span className={`w-1 self-stretch rounded-full ${barColor}`} aria-hidden="true" />
+
+      <span className="flex-1 min-w-0">
+        <span className="block text-[15px] font-medium text-gray-900 truncate">
+          {shop.name || 'Naamloze winkel'}
+        </span>
+        <span className="block text-[13px] text-gray-500 mt-0.5">
+          {detail}
+        </span>
+        {status.open && (
+          <span className="block mt-1.5 h-1 bg-gray-100 rounded-full overflow-hidden">
+            <span
+              className={`block h-full rounded-full ${status.remainingMin < 15 ? 'bg-red-500' : status.remainingMin < 30 ? 'bg-amber-500' : 'bg-open-mid'}`}
+              style={{ width: `${(status.remainingMin / status.totalMin) * 100}%` }}
+            />
+          </span>
+        )}
+      </span>
+
+      <span className={`shrink-0 text-xs font-medium px-2.5 py-1 rounded-md ${badgeClasses}`}>
+        {label}
+      </span>
+    </button>
+  );
+}
