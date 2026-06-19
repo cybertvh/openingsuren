@@ -5,10 +5,13 @@ function describeStatus(shop, now) {
   const status = getShopStatus(shop, now);
 
   if (status.open) {
+    const closingSoon = isClosingSoon(status);
     return {
       status,
-      label: isClosingSoon(status) ? 'Sluit binnenkort' : 'Open',
-      detail: `Nog ${formatDuration(status.remainingMin)} \u00b7 sluit om ${formatClock(status.closesAt)}`
+      label: closingSoon
+        ? `Sluit om ${formatClock(status.closesAt)}`
+        : `Open tot ${formatClock(status.closesAt)}`,
+      detail: `Nog ${formatDuration(status.remainingMin)}`
     };
   }
 
