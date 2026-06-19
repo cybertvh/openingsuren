@@ -21,13 +21,16 @@ function LoginScreen() {
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
 
   async function handleSubmit(e) {
     e.preventDefault();
     setLoading(true);
+    setError(null);
     const { error } = await supabase.auth.signInWithOtp({ email });
     setLoading(false);
-    if (!error) setSent(true);
+    if (error) setError(error.message);
+    else setSent(true);
   }
 
   if (sent) {
@@ -63,6 +66,7 @@ function LoginScreen() {
         >
           {loading ? 'Versturen…' : 'Stuur inloglink'}
         </button>
+        {error && <p className="text-sm text-red-600">{error}</p>}
       </form>
     </div>
   );
