@@ -1,5 +1,31 @@
+import { useState } from 'react';
 import { getShopStatus, isClosingSoon } from '../lib/status';
 import { formatDuration, formatClock } from '../lib/time';
+
+function ShopIcon({ shop }) {
+  const [imgError, setImgError] = useState(false);
+  const letter = (shop.name || '?')[0].toUpperCase();
+
+  const avatar = (
+    <span className="w-5 h-5 rounded-full bg-gray-300 flex items-center justify-center text-[10px] font-semibold text-white shrink-0">
+      {letter}
+    </span>
+  );
+
+  if (!shop.url || imgError) return avatar;
+
+  let domain;
+  try { domain = new URL(shop.url).hostname; } catch { return avatar; }
+
+  return (
+    <img
+      src={`https://www.google.com/s2/favicons?domain=${domain}&sz=32`}
+      alt=""
+      className="w-5 h-5 rounded-sm shrink-0 object-contain"
+      onError={() => setImgError(true)}
+    />
+  );
+}
 
 function describeStatus(shop, now) {
   const status = getShopStatus(shop, now);
@@ -60,8 +86,11 @@ export default function ShopRow({ shop, now, onEdit }) {
       <span className={`w-1 self-stretch rounded-full ${barColor}`} aria-hidden="true" />
 
       <span className="flex-1 min-w-0">
-        <span className="block text-[15px] font-medium text-gray-900 truncate">
-          {shop.name || 'Naamloze winkel'}
+        <span className="flex items-center gap-1.5 min-w-0">
+          <ShopIcon shop={shop} />
+          <span className="text-[15px] font-medium text-gray-900 truncate">
+            {shop.name || 'Naamloze winkel'}
+          </span>
         </span>
         <span className="block text-[13px] text-gray-500 mt-0.5">
           {detail}

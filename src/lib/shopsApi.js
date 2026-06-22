@@ -3,7 +3,7 @@ import { supabase } from './supabase';
 export async function fetchShops() {
   const { data, error } = await supabase
     .from('shops')
-    .select('id, name, hours, exceptions')
+    .select('id, name, url, hours, exceptions')
     .order('created_at');
   if (error) throw error;
   return data;
@@ -13,7 +13,7 @@ export async function upsertShop(shop) {
   const { error } = await supabase
     .from('shops')
     .upsert(
-      { id: shop.id, name: shop.name, hours: shop.hours, exceptions: shop.exceptions },
+      { id: shop.id, name: shop.name, url: shop.url ?? '', hours: shop.hours, exceptions: shop.exceptions },
       { onConflict: 'id' }
     );
   if (error) throw error;

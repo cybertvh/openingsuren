@@ -48,6 +48,17 @@ export default function ShopForm({ shop, onSave, onDelete, onClose }) {
             />
           </label>
 
+          <label className="block mb-4">
+            <span className="block text-sm font-medium text-gray-700 mb-1">Website</span>
+            <input
+              type="url"
+              value={draft.url ?? ''}
+              onChange={e => setDraft({ ...draft, url: e.target.value })}
+              placeholder="https://www.delhaize.be"
+              className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-open-mid/40 focus:border-open-mid"
+            />
+          </label>
+
           <div className="flex gap-1 mb-4 border-b border-gray-100">
             {TABS.map(t => (
               <button
