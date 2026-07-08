@@ -39,7 +39,6 @@ export default function VacationsEditor({ vacations, onChange }) {
                 <input
                   type="date"
                   value={v.start}
-                  max={v.end}
                   onChange={e => updateVacation(v.id, 'start', e.target.value)}
                   className="border border-gray-300 rounded-md px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-open-mid/40"
                 />
@@ -47,7 +46,6 @@ export default function VacationsEditor({ vacations, onChange }) {
                 <input
                   type="date"
                   value={v.end}
-                  min={v.start}
                   onChange={e => updateVacation(v.id, 'end', e.target.value)}
                   className="border border-gray-300 rounded-md px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-open-mid/40"
                 />
