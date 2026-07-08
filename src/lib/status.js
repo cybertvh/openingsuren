@@ -6,10 +6,13 @@ import { DAYS, dayKeyFromDate, nextDayKey, toMinutes, dateKey } from './time';
  */
 function getBlocksForDate(shop, date) {
   const key = dateKey(date);
-  const exception = shop.exceptions?.[key];
 
+  if (shop.vacations?.some(v => key >= v.start && key <= v.end)) {
+    return [];
+  }
+
+  const exception = shop.exceptions?.[key];
   if (exception) {
-    // Uitzondering: gesloten, of expliciete uren
     return exception.closed ? [] : (exception.hours || []);
   }
 

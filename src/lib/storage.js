@@ -4,6 +4,7 @@ export function createEmptyShop() {
     name: '',
     url: '',
     hours: { ma: [], di: [], wo: [], do: [], vr: [], za: [], zo: [] },
-    exceptions: {}
+    exceptions: {},
+    vacations: []
   };
 }

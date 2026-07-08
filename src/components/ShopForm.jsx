@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import DayHoursEditor from './DayHoursEditor';
 import ExceptionsEditor from './ExceptionsEditor';
+import VacationsEditor from './VacationsEditor';
 
 const TABS = [
   { id: 'hours', label: 'Openingsuren' },
-  { id: 'exceptions', label: 'Uitzonderingen' }
+  { id: 'exceptions', label: 'Uitzonderingen' },
+  { id: 'vacations', label: 'Verlof' },
 ];
 
 export default function ShopForm({ shop, onSave, onDelete, onClose }) {
@@ -74,15 +76,22 @@ export default function ShopForm({ shop, onSave, onDelete, onClose }) {
             ))}
           </div>
 
-          {tab === 'hours' ? (
+          {tab === 'hours' && (
             <DayHoursEditor
               hours={draft.hours}
               onChange={hours => setDraft({ ...draft, hours })}
             />
-          ) : (
+          )}
+          {tab === 'exceptions' && (
             <ExceptionsEditor
               exceptions={draft.exceptions || {}}
               onChange={exceptions => setDraft({ ...draft, exceptions })}
+            />
+          )}
+          {tab === 'vacations' && (
+            <VacationsEditor
+              vacations={draft.vacations || []}
+              onChange={vacations => setDraft({ ...draft, vacations })}
             />
           )}
         </div>
