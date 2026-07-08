@@ -41,27 +41,25 @@ function describeStatus(shop, now) {
     };
   }
 
+  const label = status.onVacation ? 'Met verlof' : 'Gesloten';
+
   if (status.opensAt === null) {
-    return { status, label: 'Gesloten', detail: 'Geen openingsuren ingesteld' };
+    return { status, label, detail: 'Geen openingsuren ingesteld' };
   }
 
   if (status.dayOffset === 0) {
-    return { status, label: 'Gesloten', detail: `Opent om ${formatClock(status.opensAt)}` };
+    return { status, label, detail: `Opent om ${formatClock(status.opensAt)}` };
   }
 
   if (status.dayOffset === 1) {
-    return { status, label: 'Gesloten', detail: `Opent morgen om ${formatClock(status.opensAt)}` };
+    return { status, label, detail: `Opent morgen om ${formatClock(status.opensAt)}` };
   }
 
   const dayLabel = status.opensOnDate
     ? new Intl.DateTimeFormat('nl-BE', { weekday: 'long' }).format(status.opensOnDate)
     : '';
 
-  return {
-    status,
-    label: 'Gesloten',
-    detail: `Opent ${dayLabel} om ${formatClock(status.opensAt)}`
-  };
+  return { status, label, detail: `Opent ${dayLabel} om ${formatClock(status.opensAt)}` };
 }
 
 export default function ShopRow({ shop, now, onEdit }) {
@@ -70,10 +68,12 @@ export default function ShopRow({ shop, now, onEdit }) {
 
   const barColor = status.open
     ? (closingSoon ? 'bg-amber-500' : 'bg-open-mid')
+    : status.onVacation ? 'bg-vacation/40'
     : 'bg-closed/40';
 
   const badgeClasses = status.open
     ? (closingSoon ? 'bg-closing-light text-closing' : 'bg-open-light text-open')
+    : status.onVacation ? 'bg-vacation-light text-vacation'
     : 'bg-closed-light text-closed';
 
   return (

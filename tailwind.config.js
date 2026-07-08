@@ -17,6 +17,10 @@ export default {
           DEFAULT: '#B91C1C',
           light: '#FEE2E2'
         },
+        vacation: {
+          DEFAULT: '#1D4ED8',
+          light: '#DBEAFE'
+        },
         coral: {
           600: '#993C1D',
           800: '#712B13'

@@ -1,9 +1,10 @@
 import { DAYS, dayKeyFromDate, nextDayKey, toMinutes, dateKey } from './time';
 
-/**
- * Geeft de actieve blokken terug voor een winkel op een specifieke datum,
- * rekening houdend met uitzonderingen.
- */
+function getVacationForDate(shop, date) {
+  const key = dateKey(date);
+  return shop.vacations?.find(v => key >= v.start && key <= v.end) ?? null;
+}
+
 function getBlocksForDate(shop, date) {
   const key = dateKey(date);
 
@@ -20,17 +21,12 @@ function getBlocksForDate(shop, date) {
   return shop.hours?.[day] || [];
 }
 
-/**
- * Berekent de huidige status van een winkel op basis van het huidige moment.
- * Retourneert een object met alle info die de UI nodig heeft.
- */
-export function getShopStatus(shop, now = new Date()) {
+function computeStatus(shop, now) {
   const nowMin = now.getHours() * 60 + now.getMinutes();
   const todayBlocks = getBlocksForDate(shop, now)
     .map(([s, e]) => [toMinutes(s), toMinutes(e)])
     .sort((a, b) => a[0] - b[0]);
 
-  // Is er nu een blok actief?
   for (const [start, end] of todayBlocks) {
     if (nowMin >= start && nowMin < end) {
       return {
@@ -44,17 +40,11 @@ export function getShopStatus(shop, now = new Date()) {
     }
   }
 
-  // Gesloten, maar opent er nog een blok later vandaag?
   const upcoming = todayBlocks.filter(([s]) => s > nowMin);
   if (upcoming.length) {
-    return {
-      open: false,
-      opensAt: upcoming[0][0],
-      dayOffset: 0
-    };
+    return { open: false, opensAt: upcoming[0][0], dayOffset: 0 };
   }
 
-  // Zoek de volgende opening in de komende 14 dagen (incl. uitzonderingen)
   for (let offset = 1; offset <= 14; offset++) {
     const future = new Date(now);
     future.setDate(future.getDate() + offset);
@@ -63,17 +53,19 @@ export function getShopStatus(shop, now = new Date()) {
       .sort((a, b) => a[0] - b[0]);
 
     if (blocks.length) {
-      return {
-        open: false,
-        opensAt: blocks[0][0],
-        dayOffset: offset,
-        opensOnDate: future
-      };
+      return { open: false, opensAt: blocks[0][0], dayOffset: offset, opensOnDate: future };
     }
   }
 
-  // Geen openingsuren gevonden binnen 14 dagen
   return { open: false, opensAt: null, dayOffset: null };
+}
+
+export function getShopStatus(shop, now = new Date()) {
+  const status = computeStatus(shop, now);
+  if (!status.open && getVacationForDate(shop, now)) {
+    return { ...status, onVacation: true };
+  }
+  return status;
 }
 
 export function isClosingSoon(status, thresholdMin = 30) {
