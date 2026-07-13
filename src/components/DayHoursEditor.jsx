@@ -5,23 +5,23 @@ const WORKDAYS = new Set(['ma', 'di', 'wo', 'do', 'vr']);
 
 function TimeBlock({ block, onChange, onRemove }) {
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-1.5">
       <input
         type="time"
         value={block[0]}
         onChange={e => onChange([e.target.value, block[1]])}
-        className="border border-gray-300 rounded-md px-2 py-1.5 text-sm w-[110px] focus:outline-none focus:ring-2 focus:ring-open-mid/40 focus:border-open-mid"
+        className="flex-1 min-w-0 border border-gray-300 rounded-md px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-open-mid/40 focus:border-open-mid"
       />
-      <span className="text-gray-400 text-sm">tot</span>
+      <span className="text-gray-400 text-sm shrink-0">tot</span>
       <input
         type="time"
         value={block[1]}
         onChange={e => onChange([block[0], e.target.value])}
-        className="border border-gray-300 rounded-md px-2 py-1.5 text-sm w-[110px] focus:outline-none focus:ring-2 focus:ring-open-mid/40 focus:border-open-mid"
+        className="flex-1 min-w-0 border border-gray-300 rounded-md px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-open-mid/40 focus:border-open-mid"
       />
       <button
         onClick={onRemove}
-        className="text-gray-400 hover:text-coral-600 text-sm px-1.5"
+        className="shrink-0 text-gray-400 hover:text-coral-600 text-sm px-1"
         aria-label="Tijdblok verwijderen"
       >
         ✕
@@ -41,8 +41,7 @@ export default function DayHoursEditor({ hours, onChange }) {
   function addBlock(day) {
     const existing = hours[day] || [];
     const last = existing[existing.length - 1];
-    const defaultStart = last ? last[1] : '09:00';
-    updateDay(day, [...existing, [defaultStart, '18:00']]);
+    updateDay(day, [...existing, [last ? last[1] : '09:00', '18:00']]);
   }
 
   function updateBlock(day, index, newBlock) {
@@ -78,7 +77,7 @@ export default function DayHoursEditor({ hours, onChange }) {
     setCopyTargets(new Set(DAYS.filter(d => d !== copyingDay)));
   }
 
-  function applycopy() {
+  function applyCopy() {
     const updated = { ...hours };
     for (const d of copyTargets) updated[d] = [...hours[copyingDay]];
     onChange(updated);
@@ -93,13 +92,13 @@ export default function DayHoursEditor({ hours, onChange }) {
         const isCopying = copyingDay === day;
 
         return (
-          <div key={day} className="border-b border-gray-100 last:border-0">
-            <div className="flex items-start gap-3 py-2">
-              <span className="w-20 pt-1.5 text-sm font-medium text-gray-700 shrink-0">
+          <div key={day} className="border-b border-gray-100 last:border-0 pb-2 pt-1">
+            <div className="flex items-start gap-3">
+              <span className="w-16 shrink-0 pt-1.5 text-sm font-medium text-gray-700">
                 {DAY_LABELS[day]}
               </span>
 
-              <div className="flex-1 flex flex-col gap-2">
+              <div className="flex-1 min-w-0 flex flex-col gap-2">
                 {closed ? (
                   <span className="text-sm text-gray-400 pt-1.5">Gesloten</span>
                 ) : (
@@ -113,26 +112,27 @@ export default function DayHoursEditor({ hours, onChange }) {
                   ))
                 )}
 
-                <button
-                  onClick={() => addBlock(day)}
-                  className="text-sm text-open hover:text-open-mid font-medium text-left"
-                >
-                  + Tijdblok toevoegen
-                </button>
+                <div className="flex items-center justify-between">
+                  <button
+                    onClick={() => addBlock(day)}
+                    className="text-sm text-open hover:text-open-mid font-medium"
+                  >
+                    + Tijdblok toevoegen
+                  </button>
+                  {!closed && !isCopying && (
+                    <button
+                      onClick={() => startCopy(day)}
+                      className="text-xs text-gray-400 hover:text-gray-600"
+                    >
+                      Kopieer
+                    </button>
+                  )}
+                </div>
               </div>
-
-              {!closed && !isCopying && (
-                <button
-                  onClick={() => startCopy(day)}
-                  className="shrink-0 text-xs text-gray-400 hover:text-gray-600 pt-1.5"
-                >
-                  Kopieer
-                </button>
-              )}
             </div>
 
             {isCopying && (
-              <div className="mb-3 ml-[92px] border border-gray-200 rounded-lg p-3 flex flex-col gap-3">
+              <div className="mt-2 border border-gray-200 rounded-lg p-3 flex flex-col gap-3">
                 <div className="flex gap-2">
                   <button
                     onClick={setWorkdays}
@@ -148,7 +148,7 @@ export default function DayHoursEditor({ hours, onChange }) {
                   </button>
                 </div>
 
-                <div className="flex flex-wrap gap-x-4 gap-y-1.5">
+                <div className="flex flex-wrap gap-x-4 gap-y-2">
                   {DAYS.filter(d => d !== day).map(d => (
                     <label key={d} className="flex items-center gap-1.5 text-sm text-gray-700 cursor-pointer">
                       <input
@@ -164,7 +164,7 @@ export default function DayHoursEditor({ hours, onChange }) {
 
                 <div className="flex gap-2">
                   <button
-                    onClick={applycopy}
+                    onClick={applyCopy}
                     disabled={copyTargets.size === 0}
                     className="px-3 py-1.5 rounded-md bg-open text-white text-xs font-medium hover:bg-open-mid disabled:opacity-40 disabled:cursor-not-allowed"
                   >
