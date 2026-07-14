@@ -2,23 +2,33 @@ import { useState } from 'react';
 import { DAYS, DAY_LABELS } from '../lib/time';
 
 const WORKDAYS = new Set(['ma', 'di', 'wo', 'do', 'vr']);
+const HOURS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
+const MINUTES = ['00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55'];
+
+const selectClass = "border border-gray-300 rounded-md py-1.5 px-1 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-open-mid/40 focus:border-open-mid";
+
+function TimeInput({ value, onChange }) {
+  const [h, m] = (value || '09:00').split(':');
+  const minuteOptions = MINUTES.includes(m) ? MINUTES : [...MINUTES, m].sort();
+  return (
+    <div className="flex items-center gap-0.5">
+      <select value={h} onChange={e => onChange(`${e.target.value}:${m}`)} className={selectClass}>
+        {HOURS.map(v => <option key={v} value={v}>{v}</option>)}
+      </select>
+      <span className="text-gray-400 text-xs">:</span>
+      <select value={m} onChange={e => onChange(`${h}:${e.target.value}`)} className={selectClass}>
+        {minuteOptions.map(v => <option key={v} value={v}>{v}</option>)}
+      </select>
+    </div>
+  );
+}
 
 function TimeBlock({ block, onChange, onRemove }) {
   return (
-    <div className="flex items-center gap-1.5">
-      <input
-        type="time"
-        value={block[0]}
-        onChange={e => onChange([e.target.value, block[1]])}
-        className="flex-1 min-w-0 border border-gray-300 rounded-md px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-open-mid/40 focus:border-open-mid"
-      />
+    <div className="flex items-center gap-2">
+      <TimeInput value={block[0]} onChange={v => onChange([v, block[1]])} />
       <span className="text-gray-400 text-sm shrink-0">tot</span>
-      <input
-        type="time"
-        value={block[1]}
-        onChange={e => onChange([block[0], e.target.value])}
-        className="flex-1 min-w-0 border border-gray-300 rounded-md px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-open-mid/40 focus:border-open-mid"
-      />
+      <TimeInput value={block[1]} onChange={v => onChange([block[0], v])} />
       <button
         onClick={onRemove}
         className="shrink-0 text-gray-400 hover:text-coral-600 text-sm px-1"
