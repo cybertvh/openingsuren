@@ -1,14 +1,450 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="nl">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#0f6e56" />
-    <title>Winkel Openingsuren</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Openingsuren</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141514" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#141514);--soft:light-dark(#f4f4f1,#1f211f);--ink:light-dark(#191b19,#f1f2ef);--dim:light-dark(#62665f,#a5aaa1);--line:light-dark(#e3e4de,#333632);
+  --open:light-dark(#0b7a3e,#55d48a);--openbg:light-dark(#e2f5e9,#143a25);--warn:light-dark(#9a4b00,#ffb765);--warnbg:light-dark(#ffeed9,#442a0d);--bad:light-dark(#bb2a1c,#ff9385)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,"Segoe UI",Roboto,Arial,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 16px 48px}
+.btn{white-space:nowrap;flex:none;font-weight:600;font-size:15px;line-height:1;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 16px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;color:var(--ink)}
+.btn:hover{background:var(--soft)}
+.btn.primary{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.btn.primary:hover{opacity:.88}
+.btn:disabled{opacity:.5;cursor:default}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:24px 0 20px}
+h1{font-weight:700;font-size:32px;line-height:1.1;letter-spacing:-.02em;margin:0}
+#sum{margin:4px 0 0;color:var(--dim)}
+.msg{background:var(--soft);border-radius:12px;padding:12px 16px;margin:0 0 20px}
+</style>
+<div class="wrap">
+<header>
+  <div><h1>Openingsuren</h1><p id="sum">Winkels laden…</p></div>
+  <button class="btn primary" id="add" hidden>+ Winkel</button>
+</header>
+<p class="msg" id="msg" role="status" hidden></p>
+
+<style>
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 40px;align-items:start}
+.cols>div{display:grid;gap:28px}
+@media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}}
+.cols.solo{grid-template-columns:minmax(0,680px)}
+.cols.solo>div+div{display:none}
+.panel h2{margin:0 0 4px;font-weight:600;font-size:16px;color:var(--dim);display:flex;gap:8px}
+.open h2{color:var(--open)}
+.none{margin:0;padding:12px 0;color:var(--dim)}
+.shop{border-top:1px solid var(--line)}
+.row{width:calc(100% + 16px);margin:0 -8px;background:none;border:0;border-radius:12px;text-align:left;padding:11px 8px;display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center}
+.row:hover{background:var(--soft)}
+.row:focus-visible{outline-offset:-2px}
+.ico{position:relative;width:40px;height:40px;border-radius:10px;display:grid;place-items:center;overflow:hidden;font-weight:700;font-size:18px;line-height:1;background:var(--soft);color:var(--ink);flex:none}
+.ico img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:5px;background:#fff;border:1px solid var(--line);border-radius:10px}
+.ico img.wait{opacity:0}
+.nm{display:block;font-weight:600;font-size:17px;line-height:1.25;overflow-wrap:anywhere}
+.nt{display:block;font-size:14px;line-height:1.35;color:var(--dim)}
+.nt em{font-style:normal;color:var(--warn)}
+.st{text-align:right;white-space:nowrap}
+.st b{display:block;font-weight:600;line-height:1.3}
+.st small{font-size:14px;color:var(--dim)}
+.open .st b{display:inline-block;padding:1px 10px;border-radius:99px;background:var(--openbg);color:var(--open)}
+.open .last .st b{background:var(--warnbg);color:var(--warn)}
+.open .st small{display:block;padding-right:10px}
+.more{padding:2px 0 16px 52px;display:grid;gap:12px}
+.more dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;font-size:15px}
+.more dt{color:var(--dim)}.more dd{margin:0}
+.more .t{color:var(--ink);font-weight:600}.more .x{color:var(--warn)}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:420px){.more{padding-left:0}}
+</style>
+<main class="cols">
+  <div><section class="panel open" id="g0"></section></div>
+  <div><section class="panel soon" id="g1"></section><section class="panel closed" id="g2"></section></div>
+</main>
+<style>
+footer{margin-top:36px;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;color:var(--dim);font-size:14px}
+footer span{flex:1 1 220px}
+</style>
+<footer><span>De winkels staan alleen op dit toestel.</span><button class="btn" id="exp">Back-up maken</button><button class="btn" id="imp">Terugzetten</button><input type="file" id="impf" accept=".json,application/json" hidden></footer>
+</div>
+
+<style>
+dialog{width:min(600px,100%);max-width:100%;max-height:100dvh;margin:auto;padding:0;border:0;border-radius:18px;background:var(--bg);color:var(--ink);box-shadow:0 24px 70px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+form{display:flex;flex-direction:column;max-height:calc(100dvh - 32px)}
+.dh{padding:12px 10px 8px 20px;display:flex;justify-content:space-between;align-items:center}
+.dh h2{margin:0;font-weight:700;font-size:22px;letter-spacing:-.01em}
+.dh button{border:0;border-radius:12px;background:none;font-size:26px;width:44px;height:44px;line-height:1}
+.dh button:hover{background:var(--soft)}
+.db{overflow:auto;padding:8px 20px 20px;display:grid;gap:22px}
+.db label>span,.lbl{display:block;font-weight:600;margin-bottom:6px}
+.db input:not([type=checkbox]):not([type=file]),.db textarea{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-size:16px}
+.db textarea{display:block;resize:vertical;min-height:68px}
+.db input:focus,.db textarea:focus{outline:2px solid var(--ink);outline-offset:-1px}
+.db ::placeholder{color:var(--dim);opacity:1}
+.db .bad{border-color:var(--bad)!important}
+.hint{margin:6px 0 0;font-size:14px;color:var(--dim)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.icr{display:flex;gap:12px;align-items:center;margin-top:-8px}
+.icr .hint{margin:0;flex:1}
+.icr input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+.icr label.btn>span{margin:0}
+.icr label.btn{cursor:pointer}
+.icr label.btn:focus-within{outline:2px solid var(--ink);outline-offset:2px}
+.days{display:grid;gap:6px}
+.day{display:grid;grid-template-columns:30px minmax(0,1fr) 44px;gap:8px;align-items:center;font-weight:600}
+.day input{font-weight:400}
+.day .btn{padding:0;font-size:18px}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px}
+.chk input{width:22px;height:22px;accent-color:var(--open);flex:none}
+.chk span{margin:0!important;font-weight:400!important}
+.per{background:var(--soft);border-radius:14px;padding:14px;display:grid;gap:12px;margin-bottom:10px}
+.pl{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;align-items:end}
+.pl .btn{padding:0;font-size:20px}
+.df{border-top:1px solid var(--line);padding:12px 20px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.df .sp{flex:1}
+#err{flex-basis:100%;margin:0;color:var(--bad);font-weight:600}
+#del{color:var(--bad)}
+@media(max-width:520px){dialog{height:100dvh;border-radius:0}form{height:100dvh;max-height:none}.db{flex:1;align-content:start}.two:not(.dates){grid-template-columns:minmax(0,1fr)}.btn{padding-inline:13px}}
+</style>
+<dialog id="dlg" aria-labelledby="dt">
+<form id="form" novalidate autocomplete="off">
+  <div class="dh"><h2 id="dt">Winkel toevoegen</h2><button type="button" id="x" aria-label="Sluiten">×</button></div>
+  <div class="db">
+    <div class="two">
+      <label><span>Naam</span><input id="f-name" maxlength="60"></label>
+      <label><span>Website</span><input id="f-url" inputmode="url" autocapitalize="off" placeholder="winkel.be"></label>
+    </div>
+    <div class="icr"><div id="f-ico"></div><p class="hint" id="icohint"></p>
+      <label class="btn"><span>Kies icoon</span><input type="file" id="f-file" accept="image/*"></label></div>
+    <div>
+      <label><span>Uren plakken</span><textarea id="f-paste" placeholder="ma-vr 9:00-12:30 en 13:30-18:00, za 9-17, zo gesloten"></textarea></label>
+      <p class="hint" id="pasted">Kopieer de uren van de website of van Google; ze worden hieronder ingevuld.</p>
+    </div>
+    <div>
+      <div class="lbl">Uren per dag</div>
+      <div class="days" id="days"></div>
+      <p class="hint">Kort typen mag: “9-12:30 13:30-18”. Leeg betekent gesloten. ↓ neemt de uren over op de volgende dag.</p>
+      <label class="chk"><input type="checkbox" id="f-hol"><span>Gesloten op Belgische feestdagen</span></label>
+    </div>
+    <div>
+      <div class="lbl">Verlof en afwijkende dagen</div>
+      <div id="pers"></div>
+      <button type="button" class="btn" id="addper">+ Periode</button>
+    </div>
+  </div>
+  <div class="df"><p id="err" role="alert" hidden></p><button type="button" class="btn" id="del">Verwijderen</button><span class="sp"></span>
+    <button type="button" class="btn" id="cancel">Annuleren</button><button class="btn primary" id="save">Bewaren</button></div>
+</form>
+</dialog>
+
+<script>
+{
+const $=i=>document.getElementById(i), esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const D=['ma','di','wo','do','vr','za','zo'], DL=['maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag','zondag'];
+const M=['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
+const p2=n=>String(n).padStart(2,'0');
+
+/* ---------- datum en tijd, altijd Belgische tijd ---------- */
+const FMT=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Brussels',hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
+const now=()=>{const o={};for(const p of FMT.formatToParts(new Date()))o[p.type]=p.value;return{iso:`${o.year}-${o.month}-${o.day}`,min:+o.hour*60+ +o.minute}};
+const plus=(iso,n)=>{const d=new Date(iso+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+const dow=iso=>(new Date(iso+'T00:00:00Z').getUTCDay()+6)%7;
+const dm=iso=>+iso.slice(8)+' '+M[+iso.slice(5,7)-1];
+const hm=m=>p2(Math.floor(m/60)%24)+':'+p2(m%60);
+const toMin=s=>+s.slice(0,2)*60+ +s.slice(3);
+const dur=m=>m<60?m+' min':Math.floor(m/60)+'u'+p2(m%60);
+const holCache={};
+function holiday(iso){
+  const y=+iso.slice(0,4);
+  if(!holCache[y]){
+    const a=y%19,b=Math.floor(y/100),c=y%100,d=b>>2,e=b%4,g=Math.floor((8*b+13)/25),h=(19*a+b-d-g+15)%30,i=c>>2,k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),q=h+l-7*m+114;
+    const E=`${y}-${p2(Math.floor(q/31))}-${p2(q%31+1)}`;
+    holCache[y]={[y+'-01-01']:'Nieuwjaar',[plus(E,1)]:'Paasmaandag',[y+'-05-01']:'Dag van de Arbeid',[plus(E,39)]:'O.L.H. Hemelvaart',[plus(E,50)]:'Pinkstermaandag',
+      [y+'-07-21']:'Nationale feestdag',[y+'-08-15']:'O.L.V. Hemelvaart',[y+'-11-01']:'Allerheiligen',[y+'-11-11']:'Wapenstilstand',[y+'-12-25']:'Kerstmis'};
+  }
+  return holCache[y][iso];
+}
+
+/* ---------- uren lezen uit tekst ---------- */
+const T='(\\d{1,2})(?:[:.uh]?(\\d{2}))?(?:\\s*(?:uur|u|h)(?![a-z]))?';
+const RANGE=()=>new RegExp(T+'\\s*(?:-|–|—|tot|t\\/m)\\s*'+T,'gi');
+function ranges(s){
+  const out=[];let ok=true;
+  const rest=s.replace(RANGE(),(_,a,b,c,d)=>{
+    const f=+a*60+ +(b||0),t=+c*60+ +(d||0);
+    if(f>=1440||t>1440||+(b||0)>59||+(d||0)>59)ok=false;else out.push([hm(f),hm(t)]);return ' ';
+  });
+  out.sort((x,y)=>x[0]<y[0]?-1:1);
+  return{out,ok,rest};
+}
+/* één dag: [] = gesloten, null = niet leesbaar */
+function readDay(s){
+  s=s.trim().toLowerCase();
+  if(!s||/^(gesloten|dicht|x|-)$/.test(s))return[];
+  const r=ranges(s);
+  return r.ok&&r.out.length&&/^(\s|,|;|&|\+|\/|\ben\b)*$/.test(r.rest)?r.out:null;
+}
+const show=b=>b.map(([f,t])=>f+'–'+t).join(', ');
+const disp=b=>b.length===1&&b[0][0]===b[0][1]?'24 uur open':show(b);
+/* hele week uit geplakte tekst: {dagindex: blokken} */
+function readWeek(txt){
+  const s=txt.toLowerCase(),toks=[],found={};
+  const re=/\b(maandag|dinsdag|woensdag|donderdag|vrijdag|zaterdag|zondag|weekdagen|werkdagen|weekend|dagelijks|elke dag|alle dagen|ma|di|wo|do|vr|za|zo)\b/g;
+  for(let m;m=re.exec(s);)toks.push({w:m[1],a:m.index,z:re.lastIndex});
+  const multi={weekdagen:[0,1,2,3,4],werkdagen:[0,1,2,3,4],weekend:[5,6],dagelijks:[0,1,2,3,4,5,6],'elke dag':[0,1,2,3,4,5,6],'alle dagen':[0,1,2,3,4,5,6]};
+  let days=[],last=-1;
+  toks.forEach((t,i)=>{
+    const ix=multi[t.w]||[D.indexOf(t.w.slice(0,2))];
+    const gap=i?s.slice(toks[i-1].z,t.a):'';
+    if(days.length&&last>=0&&!multi[t.w]&&/^\.?\s*(-|–|—|tot( en met)?|t\/m|tem|t\.e\.m\.?)\s*$/.test(gap)){for(let k=(last+1)%7,n=0;n<7;n++,k=(k+1)%7){days.push(k);if(k===ix[0])break}}
+    else days.push(...ix);
+    last=ix[ix.length-1];
+    const body=s.slice(t.z,toks[i+1]?toks[i+1].a:s.length);
+    let b=null;
+    if(/24\s*\/\s*(7|24)|24 uur (geopend|open)|open 24/.test(body))b=[['00:00','00:00']];
+    else{const r=ranges(body);if(r.ok&&r.out.length)b=r.out;else if(/gesloten|dicht/.test(body))b=[]}
+    if(b){for(const d of days)found[d]=b;days=[];last=-1}
+  });
+  return found;
+}
+
+/* ---------- winkelgegevens ---------- */
+const okT=s=>/^([01]\d|2[0-3]):[0-5]\d$/.test(s), okD=s=>/^\d{4}-\d\d-\d\d$/.test(s);
+const blocks=a=>Array.isArray(a)?a.filter(b=>Array.isArray(b)&&okT(b[0])&&okT(b[1])).map(b=>[b[0],b[1]]):[];
+const okIcon=s=>typeof s==='string'&&/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(s)?s:'';
+const norm=(id,o)=>({id,name:String(o?.name||'Naamloos'),url:String(o?.url||''),icon:okIcon(o?.icon),holidays:o?.holidays!==false,
+  week:D.map((_,i)=>blocks(o?.week?.[i])),
+  periods:(Array.isArray(o?.periods)?o.periods:[]).filter(p=>p&&okD(p.from)&&okD(p.to)).map(p=>({from:p.from,to:p.to,label:String(p.label||''),blocks:blocks(p.blocks)}))});
+function site(u){u=String(u||'').trim();if(!u)return null;try{const x=new URL(/^https?:\/\//i.test(u)?u:'https://'+u);return/^https?:$/.test(x.protocol)&&x.hostname.includes('.')?x:null}catch{return null}}
+
+/* uren op een datum: periode gaat voor feestdag, feestdag voor weekuren */
+function dayOf(s,iso){
+  const p=s.periods.filter(p=>p.from<=iso&&iso<=p.to).sort((a,b)=>(Date.parse(a.to)-Date.parse(a.from))-(Date.parse(b.to)-Date.parse(b.from)))[0];
+  if(p)return{b:p.blocks,why:p.label||(p.blocks.length?'Afwijkende uren':'Verlof'),p};
+  const h=s.holidays&&holiday(iso);
+  return h?{b:[],why:h}:{b:s.week[dow(iso)]};
+}
+function status(s,n){
+  let cur=null;
+  for(let i=-1;i<400;i++){
+    const iv=dayOf(s,plus(n.iso,i)).b.map(([f,t])=>{const a=toMin(f);let z=toMin(t);if(z<=a)z+=1440;return[a+i*1440,z+i*1440]}).sort((a,b)=>a[0]-b[0]);
+    for(const[a,z]of iv){
+      if(cur!==null&&a<=cur)cur=Math.max(cur,z);
+      else if(cur!==null)return{g:0,end:cur,left:cur-n.min};
+      else if(a<=n.min&&n.min<z)cur=z;
+      else if(a>n.min)return{g:a<1440?1:2,next:a};
+    }
+    if(cur!==null&&(cur<i*1440||i>7))return cur-n.min>7*1440?{g:0,always:true}:{g:0,end:cur,left:cur-n.min};
+  }
+  return{g:2};
+}
+const when=(m,n)=>{const d=Math.floor(m/1440),iso=plus(n.iso,d);return d===0?hm(m):(d===1?'morgen':d<7?D[dow(iso)]:dm(iso))+' '+hm(m%1440)};
+
+/* ---------- tonen ---------- */
+const S={shops:[],samples:false,write:false,open:new Set(),ready:false};
+const noIcon=new Set(),hasIcon=new Set();
+function icon(s){
+  const u=site(s.url),h=u&&u.hostname;
+  const img=s.icon?`<img alt="" src="${s.icon}">`:h&&!noIcon.has(h)?`<img alt="" class="${hasIcon.has(h)?'':'wait'}" data-h="${esc(h)}" src="https://www.google.com/s2/favicons?sz=64&domain=${encodeURIComponent(h)}">`:'';
+  return`<span class="ico">${esc(([...s.name.trim()][0]||'?').toUpperCase())}${img}</span>`;
+}
+document.addEventListener('load',e=>{const h=e.target.dataset?.h;if(h){hasIcon.add(h);e.target.classList.remove('wait')}},true);
+document.addEventListener('error',e=>{const h=e.target.dataset?.h;if(h){noIcon.add(h);e.target.remove();if($('dlg').open)drawIcon()}},true);
+
+function row(s,st,n){
+  const t=dayOf(s,n.iso);let note=t.b.length?esc(disp(t.b)):'Vandaag gesloten';
+  if(t.why)note+=` · <em>${esc(t.why)}${t.p&&t.p.to>n.iso?' t.e.m. '+dm(t.p.to):''}</em>`;
+  else for(let i=1;i<8;i++){const iso=plus(n.iso,i),d=dayOf(s,iso);
+    if(d.why&&(d.p||s.week[dow(iso)].length)){note+=` · <em>${esc(d.why)} ${d.p&&d.p.to>iso?'vanaf ':''}${D[dow(iso)]} ${dm(iso)}</em>`;break}}
+  const[b,sm]=st.always?['24/7','altijd open']:st.g===0?["nog "+dur(st.left),'tot '+when(st.end,n)]:st.next===undefined?['–','geen uren']:st.g===1?[hm(st.next),'opent over '+dur(st.next-n.min)]:[when(st.next,n),'opent weer'];
+  const o=S.open.has(s.id);let more='';
+  if(o){
+    const u=site(s.url);
+    more=`<div class="more"><dl>${[0,1,2,3,4,5,6].map(i=>{const iso=plus(n.iso,i),d=dayOf(s,iso);
+      return`<dt${i?'':' class="t"'}>${i?DL[dow(iso)]:'vandaag'} ${dm(iso)}</dt><dd${d.why?' class="x"':i?'':' class="t"'}>${d.b.length?esc(disp(d.b)):'gesloten'}${d.why?' · '+esc(d.why):''}</dd>`}).join('')}</dl>
+      <div class="acts">${u?`<a class="btn" target="_blank" rel="noopener" href="${esc(u.href)}">Website ↗</a>`:''}${S.write&&!S.samples?`<button class="btn" id="e-${esc(s.id)}" data-edit="${esc(s.id)}">Bewerken</button><button class="btn" id="v-${esc(s.id)}" data-leave="${esc(s.id)}">+ Verlof</button>`:''}</div></div>`;
+  }
+  return`<div class="shop${st.g===0&&st.left<=45?' last':''}"><button class="row" id="r-${esc(s.id)}" data-row="${esc(s.id)}" aria-expanded="${o}">${icon(s)}<span><span class="nm">${esc(s.name)}</span><span class="nt">${note}</span></span><span class="st"><b>${b}</b><small>${sm}</small></span></button>${more}</div>`;
+}
+const html={};
+function put(id,h){if(html[id]===h)return;html[id]=h;const f=document.activeElement?.id;$(id).innerHTML=h;if(f&&document.activeElement?.id!==f)$(f)?.focus({preventScroll:true})}
+function render(){
+  const n=now(),g=[[],[],[]];
+  for(const s of S.shops){const st=status(s,n);g[st.g].push([s,st])}
+  g[0].sort((a,b)=>a[0].name.localeCompare(b[0].name,'nl'));
+  for(const k of[1,2])g[k].sort((a,b)=>(a[1].next??1e9)-(b[1].next??1e9)||a[0].name.localeCompare(b[0].name,'nl'));
+  const N=S.shops.length,hd=holiday(n.iso),dt=`${D[dow(n.iso)]} ${dm(n.iso)}, ${hm(n.min)}${hd?' · '+hd:''}`;
+  ['Nu open','Straks open','Dicht'].forEach((t,k)=>{
+    $('g'+k).hidden=k>0&&!g[k].length;
+    put('g'+k,`<h2><span>${t}</span><span>${g[k].length}</span></h2>`+(g[k].length?g[k].map(x=>row(x[0],x[1],n)).join(''):`<p class="none">${N?'Geen enkele winkel is nu open.':S.ready?'Nog geen winkels.':'Even geduld…'}</p>`));
+  });
+  $('sum').textContent=N?`${g[0].length} van ${N} open · ${dt}`:dt;
+  document.querySelector('main').classList.toggle('solo',!g[1].length&&!g[2].length);
+  $('add').hidden=!S.write;
+}
+let lastMin='';
+function tick(){const n=now(),k=n.iso+n.min;if(k===lastMin)return;lastMin=k;render()}
+document.querySelector('main').addEventListener('click',e=>{
+  const ed=e.target.closest('[data-edit]'),r=e.target.closest('[data-row]'),lv=e.target.closest('[data-leave]');
+  if(ed){const s=S.shops.find(s=>s.id===ed.dataset.edit);if(s)edit(s)}
+  else if(lv){const s=S.shops.find(s=>s.id===lv.dataset.leave);if(s){edit(s);$('addper').click()}}
+  else if(r){const i=r.dataset.row;S.open.has(i)?S.open.delete(i):S.open.add(i);render()}
+});
+const say=t=>{$('msg').textContent=t||'';$('msg').hidden=!t};
+
+/* ---------- formulier ---------- */
+let dr=null,sure=false;
+const blank=()=>({id:'',name:'',url:'',icon:'',holidays:true,days:D.map((_,i)=>i<6?'09:00–18:00':''),periods:[],paste:''});
+function edit(s){dr=s?{id:s.id,name:s.name,url:s.url,icon:s.icon,holidays:s.holidays,days:s.week.map(show),periods:s.periods.map(p=>({from:p.from,to:p.to,label:p.label,hours:show(p.blocks)})),paste:''}:blank();openForm()}
+function openForm(){
+  sure=false;$('dt').textContent=dr.id?'Winkel bewerken':'Winkel toevoegen';$('del').hidden=!dr.id;$('del').textContent='Verwijderen';
+  $('f-name').value=dr.name;$('f-url').value=dr.url;$('f-hol').checked=dr.holidays;$('f-paste').value=dr.paste;error('');
+  $('save').disabled=false;drawIcon();drawDays();drawPers();if(!$('dlg').open)$('dlg').showModal();
+}
+const error=t=>{$('err').textContent=t;$('err').hidden=!t};
+function drawIcon(){
+  $('f-ico').innerHTML=icon({name:dr.name||'?',url:dr.url,icon:dr.icon});const h=site(dr.url)?.hostname;
+  $('icohint').textContent=dr.icon?'Eigen icoon gekozen.':h&&noIcon.has(h)?'Het icoon van de site kan hier niet geladen worden. Plak een afbeelding of kies een bestand; anders blijft het de beginletter.':'Komt van de website. Je kunt ook zelf een afbeelding plakken of kiezen.';
+}
+const drawDays=()=>{$('days').innerHTML=D.map((d,i)=>`<div class="day"><label for="d${i}">${d}</label><input id="d${i}" data-day="${i}" aria-label="${DL[i]}" placeholder="gesloten" value="${esc(dr.days[i])}">${i<6?`<button type="button" class="btn" data-copy="${i}" aria-label="Uren van ${DL[i]} overnemen op ${DL[i+1]}">↓</button>`:''}</div>`).join('');mark()};
+const drawPers=()=>{$('pers').innerHTML=dr.periods.map((p,i)=>`<div class="per"><div class="two dates"><label><span>Van</span><input type="date" id="pf${i}" data-p="${i}" data-k="from" value="${esc(p.from)}"></label><label><span>Tot en met</span><input type="date" id="pt${i}" data-p="${i}" data-k="to" value="${esc(p.to)}"></label></div>
+  <div class="two"><label><span>Uren</span><input id="ph${i}" data-p="${i}" data-k="hours" placeholder="gesloten" value="${esc(p.hours)}"></label><div class="pl"><label><span>Omschrijving</span><input id="pl${i}" data-p="${i}" data-k="label" maxlength="40" placeholder="Verlof" value="${esc(p.label)}"></label><button type="button" class="btn" data-rm="${i}" aria-label="Periode verwijderen">×</button></div></div></div>`).join('')};
+const mark=()=>document.querySelectorAll('[data-day],[data-k=hours]').forEach(e=>e.classList.toggle('bad',readDay(e.value)===null));
+$('form').addEventListener('input',e=>{
+  const t=e.target;error('');
+  if(t.id==='f-name'){dr.name=t.value;drawIcon()}
+  else if(t.id==='f-hol')dr.holidays=t.checked;
+  else if(t.id==='f-url')dr.url=t.value;
+  else if(t.dataset.day){dr.days[t.dataset.day]=t.value;if(readDay(t.value)!==null)t.classList.remove('bad')}
+  else if(t.dataset.k)dr.periods[t.dataset.p][t.dataset.k]=t.value;
+  else if(t.id==='f-paste'){
+    dr.paste=t.value;const w=readWeek(t.value),k=Object.keys(w);
+    if(k.length){k.forEach(i=>dr.days[i]=show(w[i]));drawDays()}
+    $('pasted').textContent=!t.value.trim()?'Kopieer de uren van de website of van Google; ze worden hieronder ingevuld.':k.length?`Ingevuld voor ${k.map(i=>D[i]).join(', ')}. Kijk hieronder even na.`:'Nog geen dagen met uren herkend.';
+  }
+  window.claude?.hot?.snapshot?.(()=>({dr:$('dlg').open?dr:null}));
+});
+$('form').addEventListener('change',e=>{
+  const t=e.target,day=t.dataset.day,k=t.dataset.k;
+  if(t.id==='f-url')drawIcon();
+  if(t.id==='f-file'&&t.files[0]){useIcon(t.files[0]);t.value=''}
+  if(day||k==='hours'){const b=readDay(t.value);t.classList.toggle('bad',b===null);if(b){t.value=show(b);if(day)dr.days[day]=t.value;else dr.periods[t.dataset.p].hours=t.value}}
+  if(k==='from'){const p=dr.periods[t.dataset.p];if(p.from&&(!p.to||p.to<p.from)){p.to=p.from;$('pt'+t.dataset.p).value=p.to}}
+});
+$('form').addEventListener('click',e=>{
+  const c=e.target.closest('[data-copy]'),r=e.target.closest('[data-rm]');
+  if(c){const i=+c.dataset.copy;dr.days[i+1]=dr.days[i];$('d'+(i+1)).value=dr.days[i];mark()}
+  if(r){dr.periods.splice(+r.dataset.rm,1);drawPers();$('addper').focus()}
+});
+$('addper').onclick=()=>{dr.periods.push({from:'',to:'',label:'',hours:''});drawPers();$('pf'+(dr.periods.length-1)).focus()};
+$('dlg').addEventListener('paste',e=>{const f=[...e.clipboardData.files].find(f=>f.type.startsWith('image/'));if(f){e.preventDefault();useIcon(f)}});
+function useIcon(f){
+  const im=new Image(),u=URL.createObjectURL(f);
+  im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=64;const k=64/Math.max(im.width||64,im.height||64),w=(im.width||64)*k,h=(im.height||64)*k;c.getContext('2d').drawImage(im,(64-w)/2,(64-h)/2,w,h);URL.revokeObjectURL(u);if(dr){dr.icon=c.toDataURL('image/png');drawIcon()}};
+  im.onerror=()=>{URL.revokeObjectURL(u);error('Deze afbeelding kan niet gelezen worden.')};im.src=u;
+}
+const shut=()=>$('dlg').close();
+$('add').onclick=()=>edit(null);$('x').onclick=$('cancel').onclick=shut;
+$('dlg').addEventListener('close',()=>{dr=null;window.claude?.hot?.snapshot?.(()=>({}))});
+$('form').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const fail=(t,id)=>{error(t);$(id)?.focus()};
+  if(!dr.name.trim())return fail('Geef de winkel een naam.','f-name');
+  if(dr.url.trim()&&!site(dr.url))return fail('Dit websiteadres klopt niet. Voorbeeld: winkel.be','f-url');
+  const week=dr.days.map(readDay),bad=week.indexOf(null);
+  if(bad>=0)return fail(`De uren van ${DL[bad]} zijn niet leesbaar. Voorbeeld: 9-12:30 13:30-18`,'d'+bad);
+  const periods=[];
+  for(const[i,p]of dr.periods.entries()){
+    if(!p.from)return fail('Kies een begindatum voor de periode.','pf'+i);
+    const to=p.to||p.from,b=readDay(p.hours);
+    if(to<p.from)return fail('De einddatum valt voor de begindatum.','pt'+i);
+    if(!b)return fail('De uren van deze periode zijn niet leesbaar.','ph'+i);
+    periods.push({from:p.from,to,label:p.label.trim(),blocks:b});
+  }
+  periods.sort((a,b)=>a.from<b.from?-1:1);
+  const u=site(dr.url),data={name:dr.name.trim(),url:u?u.href:'',icon:dr.icon,holidays:dr.holidays,week,periods};
+  $('save').disabled=true;error('');
+  try{await store.set(dr.id||Date.now().toString(36)+Math.random().toString(36).slice(2,7),data);shut()}
+  catch(x){error(why(x))}finally{$('save').disabled=false}
+});
+$('del').onclick=async()=>{
+  if(!sure){sure=true;$('del').textContent='Zeker? Verwijder';return}
+  try{await store.del(dr.id);shut()}catch(x){error(why(x))}
+};
+const why=x=>x?.code==='invalid_argument'?'Je mag hier alleen kijken. Vraag de eigenaar om bewerkrechten.':x?.code==='quota_exceeded'?'De opslag is vol.':'Bewaren is niet gelukt: deze browser laat geen opslag toe.';
+
+/* ---------- opslag: gedeeld in Claude, anders in deze browser ---------- */
+const KEY='openingsuren.v1',lsGet=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch{return{}}},lsSet=o=>localStorage.setItem(KEY,JSON.stringify(o));
+let store=null;
+const W=(a,b)=>D.map((_,i)=>i<5?a:i===5?b:[]);
+const SAMPLES=()=>[
+  {name:'Bakkerij De Korenaar',week:[[],...Array(5).fill([['06:30','18:00']]),[['06:30','12:30']]],holidays:false},
+  {name:'Superette Centrum',week:W([['08:00','20:00']],[['08:00','20:00']])},
+  {name:'Apotheek Van de Markt',week:W([['08:30','12:30'],['13:30','18:30']],[['09:00','12:30']])},
+  {name:'Frituur ’t Hoekje',week:[[],[['17:00','22:00']],[['11:30','13:30'],['17:00','22:00']],[['17:00','22:00']],[['11:30','13:30'],['17:00','23:00']],[['17:00','23:00']],[['17:00','22:00']]],holidays:false},
+  {name:'Doe-het-zelf Hamer',week:W([['09:00','18:30']],[['09:00','18:00']]),periods:[{from:plus(now().iso,2),to:plus(now().iso,9),label:'Verlof',blocks:[]}]}
+].map((s,i)=>norm('vb'+i,s));
+function take(o,sure){
+  const l=Object.entries(o).map(([i,s])=>norm(i,s));S.samples=sure&&!l.length;S.ready=S.ready||sure;S.shops=S.samples?SAMPLES():l;
+  if(sure)say(S.samples?'Dit zijn voorbeeldwinkels. Ze verdwijnen zodra je eerste eigen winkel bewaard is.':'');render();
+}
+async function boot(){
+  const c0=lsGet();if(Object.keys(c0).length)take(c0,false);
+  if(!window.claude?.use){
+    store={set:async(i,d)=>{const o=lsGet();o[i]=d;lsSet(o);take(o,true)},del:async i=>{const o=lsGet();delete o[i];lsSet(o);take(o,true)}};
+    S.write=true;take(c0,true);return;
+  }
+  const slow=setTimeout(()=>say(S.shops.length?'Geen verbinding met de opslag. Deze uren kunnen verouderd zijn.':'De winkels kunnen nog niet geladen worden. Ben je aangemeld bij Claude?'),10000);
+  const[db,user]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);
+  if(!db){clearTimeout(slow);S.ready=true;say(S.shops.length?'Je ziet de laatst bewaarde uren. Meld je aan bij Claude voor de actuele.':'Meld je aan bij Claude om de winkels te zien.');render();return}
+  const may=await user?.can('data.write');
+  store={set:(i,d)=>db.doc('shops/'+i).set(d),del:i=>db.doc('shops/'+i).delete()};
+  db.collection('shops').onSnapshot(q=>{
+    const o={};for(const d of q.docs)o[d.id]=d.data();
+    const live=!q.metadata.fromCache;if(!live&&!q.docs.length)return;
+    if(live){clearTimeout(slow);S.write=may!==false;try{lsSet(o)}catch{}}
+    take(o,live);
+  },()=>{clearTimeout(slow);S.write=false;say('De verbinding met de opslag is weg. Herlaad de pagina.');render()});
+}
+/* back-up */
+$('exp').onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify(lsGet(),null,1)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='openingsuren-'+now().iso+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),5000)};
+$('imp').onclick=()=>$('impf').click();
+$('impf').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    const o=JSON.parse(await f.text()),l=o&&typeof o==='object'&&!Array.isArray(o)?Object.entries(o).filter(([,s])=>s&&Array.isArray(s.week)):[];
+    if(!l.length)throw 0;
+    const all=lsGet();for(const[i,s]of l){const{id,...d}=norm(i,s);all[i]=d}
+    lsSet(all);take(all,true);say(l.length===1?'1 winkel teruggezet.':l.length+' winkels teruggezet.');
+  }catch{say('Dit bestand is geen back-up van Openingsuren.')}
+};
+navigator.storage?.persist?.().catch(()=>{});
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+tick();setInterval(tick,1000);document.addEventListener('visibilitychange',tick);
+boot();
+const back=d=>{if(d?.dr){dr=d.dr;openForm()}};
+window.claude?.hot?.ready?window.claude.hot.ready(back):back(window.claude?.hot?.data);
+}
+</script>
+</body>
 </html>
